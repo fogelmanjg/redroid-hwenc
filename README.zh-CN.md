@@ -112,8 +112,8 @@ PR，正是这个项目现在最需要的那种贡献。
 
 | GPU | 架构 | 状态 | 备注 |
 |---|---|---|---|
-| GTX 1050 Ti | Pascal | **确认逐位精确** | 通过 PSNR 对比软件解码验证过（`y:inf u:inf v:inf average:inf`），走的是真实的 daemon/Codec2 全流程，不只是独立验证程序。 |
-| RTX 4060 | Ada Lovelace | **应用中可用** | 2026-12-31，Debian 13，Android 15，redroid-forge（`hwdec` + `gl-nvidia`）：360p 到 1080p 的 H.264、HEVC、VP9 文件播放画面正确。与软件解码做过肉眼对比，没有做 PSNR。需要 redroid-nvidia v1.2.1 或更新的图形驱动：旧版本无法播放任何视频。 |
+| GTX 1050 Ti | Pascal | **确认逐位精确** | H.264 通过 PSNR 对比软件解码验证过（`y:inf u:inf v:inf average:inf`），走的是真实的 daemon/Codec2 全流程。最高 720p 的 H.264、HEVC、VP9 文件在 Android 应用中播放画面正确（2026-12-31，Debian 13，Android 15，redroid-forge 的 `hwdec` + `gl-nvidia`）。默认情况下，使用 Android 基础播放器的应用仍会选择软件解码器（[#132](https://github.com/fogelmanjg/redroid-forge/issues/132)）；测试时手动修改了编解码器列表。 |
+| RTX 4060 | Ada Lovelace | **可用** | 最高 720p 的 H.264、HEVC、VP9 文件在 Android 应用中播放画面正确（2026-12-31，Debian 13，Android 15，redroid-forge 的 `hwdec` + `gl-nvidia`）。与软件解码做过肉眼对比，没有做 PSNR。默认情况下，使用 Android 基础播放器的应用仍会选择软件解码器（[#132](https://github.com/fogelmanjg/redroid-forge/issues/132)）；测试时手动修改了编解码器列表。需要 redroid-nvidia v1.2.1 或更新的图形驱动：旧版本无法播放任何视频。 |
 
 **为什么编码表里没有 NVIDIA**：`nvidia-vaapi-driver` 只支持解码（`vainfo` 列出的
 `VAEntrypointEncSlice` entry 数量为零）——这是机制层面的不匹配，不是成熟度不够。NVIDIA 的

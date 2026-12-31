@@ -308,9 +308,8 @@ Found running redroid-forge with several viewers at once (21/11/2026); all three
 
 `daemon.c`'s `main()` initializes encode (`vaapi_state_init()`) and decode (`decode_h264_init()`)
 independently and neither failure is fatal by itself — only both failing together means the
-daemon has nothing to do. This matters because the two backends target different vendors: every
-encode-capable host tested so far is AMD/Intel, and the only decode-capable host is NVIDIA (no
-GPU tested here does both). `handle_connection()` dispatches on the command tag and each handler
+daemon has nothing to do. This matters because not every vendor has both: AMD and Intel encode and
+decode (decode for apps came in 5.15, `hwdec.c`), while NVIDIA only decodes through VA-API. `handle_connection()` dispatches on the command tag and each handler
 checks its own backend's availability, rejecting cleanly (a normal error response) rather than
 crashing if that backend never initialized on this host.
 

@@ -138,8 +138,8 @@ de 5.15, justo arriba.
 
 | GPU | Arquitectura | Estado | Notas |
 |---|---|---|---|
-| GTX 1050 Ti | Pascal | **Confirmado bit-exacto** | Verificado vía PSNR contra decode por software (`y:inf u:inf v:inf average:inf`), a través del daemon/stack Codec2 real, no solo el spike standalone. |
-| RTX 4060 | Ada Lovelace | **Funciona en apps** | 31/12/2026, Debian 13, Android 15, en redroid-forge (`hwdec` + `gl-nvidia`): archivos H.264, HEVC y VP9 de 360p a 1080p se reproducen con la imagen correcta. Comparado a ojo contra decode por software, no con PSNR. Necesita el driver gráfico de redroid-nvidia v1.2.1 o posterior: con los anteriores no se reproduce ningún video. |
+| GTX 1050 Ti | Pascal | **Confirmado bit-exacto** | H.264 verificado vía PSNR contra decode por software (`y:inf u:inf v:inf average:inf`), a través del daemon/stack Codec2 real. Archivos H.264, HEVC y VP9 de hasta 720p se reproducen en una app de Android con la imagen correcta (31/12/2026, Debian 13, Android 15, redroid-forge con `hwdec` + `gl-nvidia`). Por defecto, las apps que usan el reproductor básico de Android siguen eligiendo el decoder por software ([#132](https://github.com/fogelmanjg/redroid-forge/issues/132)); la prueba cambió la lista de codecs a mano. |
+| RTX 4060 | Ada Lovelace | **Funciona** | Archivos H.264, HEVC y VP9 de hasta 720p se reproducen en una app de Android con la imagen correcta (31/12/2026, Debian 13, Android 15, redroid-forge con `hwdec` + `gl-nvidia`). Comparado a ojo contra decode por software, no con PSNR. Por defecto, las apps que usan el reproductor básico de Android siguen eligiendo el decoder por software ([#132](https://github.com/fogelmanjg/redroid-forge/issues/132)); la prueba cambió la lista de codecs a mano. Necesita el driver gráfico de redroid-nvidia v1.2.1 o posterior: con los anteriores no se reproduce ningún video. |
 
 **Por qué NVIDIA no está en la tabla de encode de arriba**: `nvidia-vaapi-driver` es solo-decode
 (`vainfo` lista cero entries `VAEntrypointEncSlice`) — un desajuste de mecanismo, no una brecha de

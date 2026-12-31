@@ -103,8 +103,8 @@ A separate table — decode is a different pipeline (`tier5-vaapi-daemon`'s deco
 
 | GPU | Architecture | Status | Notes |
 |---|---|---|---|
-| GTX 1050 Ti | Pascal | **Confirmed bit-exact** | Verified via PSNR against software decode (`y:inf u:inf v:inf average:inf`), through the real daemon/Codec2 stack, not just the standalone spike. |
-| RTX 4060 | Ada Lovelace | **Works in apps** | 31/12/2026, Debian 13, Android 15, in redroid-forge (`hwdec` + `gl-nvidia`): H.264, HEVC and VP9 files from 360p to 1080p play with a correct picture. Checked by eye against software decode, not with PSNR. Needs the redroid-nvidia v1.2.1 graphics driver or later: with older ones no video plays. |
+| GTX 1050 Ti | Pascal | **Confirmed bit-exact** | H.264 verified via PSNR against software decode (`y:inf u:inf v:inf average:inf`), through the real daemon/Codec2 stack. H.264, HEVC and VP9 files up to 720p play in an Android app with a correct picture (31/12/2026, Debian 13, Android 15, redroid-forge with `hwdec` + `gl-nvidia`). By default, apps that use Android's basic player still pick the software decoder ([#132](https://github.com/fogelmanjg/redroid-forge/issues/132)); the test changed the codec list by hand. |
+| RTX 4060 | Ada Lovelace | **Works** | H.264, HEVC and VP9 files up to 720p play in an Android app with a correct picture (31/12/2026, Debian 13, Android 15, redroid-forge with `hwdec` + `gl-nvidia`). Checked by eye against software decode, not with PSNR. By default, apps that use Android's basic player still pick the software decoder ([#132](https://github.com/fogelmanjg/redroid-forge/issues/132)); the test changed the codec list by hand. Needs the redroid-nvidia v1.2.1 graphics driver or later: with older ones no video plays. |
 
 **Why NVIDIA isn't in the encode table above**: `nvidia-vaapi-driver` is decode-only (`vainfo`
 lists zero `VAEntrypointEncSlice` entries) — a mechanism mismatch, not a maturity gap. 3D and
