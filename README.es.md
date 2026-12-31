@@ -6,7 +6,17 @@
 > puede no estar perfectamente actualizado o traducido — ante cualquier duda, [README.md](README.md)
 > (inglés) es la fuente de verdad.
 
-Encoder de video por hardware (H.264/H.265, vía VA-API) para [redroid](https://github.com/remote-android/redroid-doc).
+**Encode y decode** de video por hardware (H.264/H.265, vía VA-API) para [redroid](https://github.com/remote-android/redroid-doc) — el componente media Codec2 VA-API.
+
+> **Un componente, dos direcciones, todos los fabricantes.** Construye un único componente Codec2
+> VA-API que hace tanto **encode** como **decode** por hardware. El decode es vendor-neutral: el
+> mismo artefacto decodifica en AMD (radeonsi), Intel (iHD) **y** NVIDIA (vía `nvidia-vaapi-driver`
+> → NVDEC). El encode es donde se angosta — el encode VA-API (`VAEntrypointEncSlice`) existe solo en
+> AMD/Intel; el encoder de NVIDIA es NVENC, otra API que maneja el proyecto hermano
+> [redroid-nvidia](https://github.com/fogelmanjg/redroid-nvidia). Por eso **redroid-nvidia importa
+> la mitad de decode desde acá** en vez de re-construirla: este repo es la única fuente del
+> componente media VA-API, y el decode es de todos. (Ver redroid-forge
+> `docs/HW-MEDIA-TOPOLOGY.md` para el panorama completo.)
 
 > **¿Solo querés que esto funcione?** El código de este proyecto es lo que hace andar a los
 > módulos `hwenc`/`hwdec` de [**redroid-forge**](https://github.com/fogelmanjg/redroid-forge), un
