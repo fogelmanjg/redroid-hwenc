@@ -64,8 +64,8 @@ README，链接见下方。
       能力匹配的，所以 `scrcpy` 会自动识别并使用新的编码器。
 - [x] **阶段 7 — ⭐ 硬件视频解码，第四块 GPU（NVIDIA）。** 通过 VA-API 实现的 NVDEC 解码，
       逐位精确，完整接入了 daemon，并对接了真实的 `c2.hardware.decoder.h264` Codec2 组件
-      （见下方"硬件兼容性"）。**下一步**：真机上的 `MediaCodec` 测试，和阶段 5 的编码部分
-      当初需要的是同一个里程碑。→ [tier6-vaapi-decode/README.md](tier6-vaapi-decode/README.md)、
+      （见下方"硬件兼容性"）。自 2026-12-31 起，普通 Android 应用
+      已可在 RTX 4060 上用它播放视频。→ [tier6-vaapi-decode/README.md](tier6-vaapi-decode/README.md)、
       [tier5-vaapi-daemon/README.md](tier5-vaapi-daemon/README.md)
 - [x] **阶段 8 — Android 11（HIDL Codec2）。** 阶段 4–7 都建立在 AIDL 版本的 Codec2 之上，
       而这套 HAL 在 Android 14 之前根本不存在——直接查阅 AOSP 源码（android-11.0.0_r48、
@@ -98,7 +98,7 @@ Android 框架的正规路径录制出正确的视频——每块 GPU 具体的�
 | Intel Iris Xe（TigerLake-LP 核显） | Gen12 | **完整流程可用** | 和 AMD 用的是同一份未经修改的厂商镜像，不需要重新编译。有一个厂商特有的 tiling bug，已经在 daemon 里修复。默认（`legacy`）后端下的 P 帧是**有问题的**（5.14：约 60% 的帧解码失败）——这块 GPU 要用 `ffmpeg` 后端（5.16）才能让 P 帧正常工作。 |
 
 面向应用的厂商无关硬件**解码**（5.15，`hwdec.c`——H.264/HEVC/VP9，和上面的编码表、以及
-阶段 7 里 NVIDIA 专属的解码都是分开的）：已在上面三块 GPU 上确认与软件解码逐位一致，见
+阶段 7 里最初的 NVIDIA 解码路径都是分开的）：已在上面三块 GPU 上确认与软件解码逐位一致，见
 [tier5-vaapi-daemon/README.md](tier5-vaapi-daemon/README.md#515-vendor-agnostic-hardware-decode-hwdecc)。
 
 这份列表只有 3 台机器，是因为这就是这个项目目前能接触到的硬件范围，不是说覆盖面已经完整。
@@ -108,19 +108,17 @@ PR，正是这个项目现在最需要的那种贡献。
 ### 解码（阶段 7，NVIDIA）
 
 这是单独的一张表——解码走的是另一条流水线（`tier5-vaapi-daemon` 的解码后端，通过 VA-API
-使用 `nvidia-vaapi-driver`/NVDEC），和上面的编码表是分开的，目前只支持 NVIDIA。
+使用 `nvidia-vaapi-driver`/NVDEC），和上面的编码表是分开的。AMD 和 Intel 的解码见上面的 5.15。
 
 | GPU | 架构 | 状态 | 备注 |
 |---|---|---|---|
 | GTX 1050 Ti | Pascal | **确认逐位精确** | 通过 PSNR 对比软件解码验证过（`y:inf u:inf v:inf average:inf`），走的是真实的 daemon/Codec2 全流程，不只是独立验证程序。 |
-| RTX 4060 | Ada Lovelace | **这里还没跑过** | 这个项目自己的解码代码还没有在这块 GPU 上实际跑过。按理说应该能用（和上面 Pascal 同样的机制），但按照本项目自己"真实结果，不是推测"的标准，在真正跑起来并用 PSNR 验证之前，都算未验证。 |
+| RTX 4060 | Ada Lovelace | **应用中可用** | 2026-12-31，Debian 13，Android 15，redroid-forge（`hwdec` + `gl-nvidia`）：360p 到 1080p 的 H.264、HEVC、VP9 文件播放画面正确。与软件解码做过肉眼对比，没有做 PSNR。需要 redroid-nvidia v1.2.1 或更新的图形驱动：旧版本无法播放任何视频。 |
 
 **为什么编码表里没有 NVIDIA**：`nvidia-vaapi-driver` 只支持解码（`vainfo` 列出的
-`VAEntrypointEncSlice` entry 数量为零）——这是机制层面的不匹配，不是成熟度不够。不过 NVIDIA
-在加速和编码方面**并没有**被卡住：这两块都在姊妹项目
-[**redroid-nvidia**](https://github.com/fogelmanjg/redroid-nvidia) 里，走的是另一套机制
-（自研的 Venus-proxy 流水线 + NVENC）——在上表两块 GPU 上都确认可用，RTX 4060 上有一个
-已知的、这块 GPU 特有的驱动限制（具体细节见那个仓库）。
+`VAEntrypointEncSlice` entry 数量为零）——这是机制层面的不匹配，不是成熟度不够。NVIDIA 的
+3D 加速和编码在姊妹项目 [**redroid-nvidia**](https://github.com/fogelmanjg/redroid-nvidia) 里：3D 走 OpenGL
+（Mesa virgl 连接宿主机上的渲染器），编码走 NVENC。在哪些 GPU 上测试过，见它的 README。
 
 ## 参与贡献
 

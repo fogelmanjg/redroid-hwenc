@@ -68,7 +68,7 @@ subfolder README, linked below.
 - [x] **Tier 4 — Codec2 skeleton in Android.** A component Android recognizes and lists via `dumpsys media.c2`, no real encoding wired in yet. → [tier4-codec2-skeleton/README.md](tier4-codec2-skeleton/README.md)
 - [x] **Tier 5 — ⭐ Real integration. The actual goal.** A real, unmodified app (`scrcpy`) records correct hardware-encoded H.264 through the genuine framework path — confirmed on 3 GPUs across AMD/Intel (see Hardware compatibility below). Later additions: real P frames (5.14, broken on Intel), vendor-agnostic hardware decode for apps (5.15), and a second, libavcodec-based encode backend that fixes the Intel P-frame bug (5.16). → [tier5-vaapi-daemon/README.md](tier5-vaapi-daemon/README.md)
 - [x] **Tier 6 (conditional on Tier 0).** Turned out unnecessary — Tier 0 already confirmed codec selection is capability-based, so `scrcpy` picks up the new encoder automatically.
-- [x] **Tier 7 — ⭐ Hardware video decode, a fourth GPU (NVIDIA).** Bit-exact NVDEC decode via VA-API, fully wired into the daemon and a real `c2.hardware.decoder.h264` Codec2 component (see Hardware compatibility below). **Next**: the real-device `MediaCodec` test, the same milestone Tier 5 needed for encode. → [tier6-vaapi-decode/README.md](tier6-vaapi-decode/README.md), [tier5-vaapi-daemon/README.md](tier5-vaapi-daemon/README.md)
+- [x] **Tier 7 — ⭐ Hardware video decode, a fourth GPU (NVIDIA).** Bit-exact NVDEC decode via VA-API, fully wired into the daemon and a real `c2.hardware.decoder.h264` Codec2 component (see Hardware compatibility below). Since 31/12/2026 regular Android apps play video through it on an RTX 4060. → [tier6-vaapi-decode/README.md](tier6-vaapi-decode/README.md), [tier5-vaapi-daemon/README.md](tier5-vaapi-daemon/README.md)
 - [x] **Tier 8 — Android 11 (HIDL Codec2).** AIDL Codec2 (what Tiers 4–7 are built on) does not exist before Android 14 — confirmed against AOSP source at android-11.0.0_r48, 12.0.0_r34 and 13.0.0_r83. A HIDL port of the same component, plus a kernel-level `libion.so` fix these older AOSP versions need on any modern host kernel, gets the same hardware encode working — **confirmed end to end on Android 11, on both AMD (Ryzen 5700G/Renoir) and Intel (Iris Xe)**. Intel needed the `ffmpeg` encode backend (5.16) to fix a malformed-bitstream bug (`Overread SPS by N bits`) on the default backend — confirmed 09/11/2026 to be the same class of Intel-specific issue as 5.14's P-frame bug, not a separate one as first suspected. **Android 12/13 are assumed to work the same way, not separately tested** — same AOSP-source gap, same fix, no version-specific logic in the component itself, so there's no reason to expect it to behave differently there. It just hasn't been run on real 12/13 hardware yet. If you do and hit something that doesn't work, that's exactly what the assumption could be missing — open an issue with what you saw and it'll be looked at specifically. The HIDL decode side (`VaapiDecComponent`) also hasn't been exercised yet, same situation. → [tier8-android11-13-hidl/README.md](tier8-android11-13-hidl/README.md)
 
 Even if it doesn't go further, each tier on its own is a publishable contribution — none of this
@@ -88,7 +88,7 @@ and DEVLOG.md for what each GPU's own fix actually was.
 | Intel Haswell / HD Graphics 4400 (i965, integrated) | Gen7.5 | **Unconfirmed** | Community-contributed, ported from [artempavlov/redroid-hwenc](https://github.com/artempavlov/redroid-hwenc) — no Haswell hardware in this project's own reach to verify it on. i965 profile, cros/minigbm handle adaptation, a tested v0.2.0 binary patcher; see [intel/README.md](intel/README.md) for the actual build/verification status, which is more limited than this table's usual bar. |
 
 Vendor-agnostic hardware **decode for apps** (5.15, `hwdec.c` — H.264/HEVC/VP9, separate from the
-encode table above and from Tier 7's NVIDIA-only decode): confirmed bit-exact against software
+encode table above and from Tier 7's first NVIDIA decode path): confirmed bit-exact against software
 decode on all three GPUs above, see [tier5-vaapi-daemon/README.md](tier5-vaapi-daemon/README.md#515-vendor-agnostic-hardware-decode-hwdecc).
 
 This list is 3 machines because that's what's in this project's own reach, not a completeness
@@ -98,19 +98,19 @@ against this table with your own findings is exactly the kind of contribution th
 ### Decode (Tier 7, NVIDIA)
 
 A separate table — decode is a different pipeline (`tier5-vaapi-daemon`'s decode backend,
-`nvidia-vaapi-driver`/NVDEC via VA-API) from the encode table above, and currently NVIDIA-only.
+`nvidia-vaapi-driver`/NVDEC via VA-API) from the encode table above. AMD and Intel decode is covered by
+5.15, right above.
 
 | GPU | Architecture | Status | Notes |
 |---|---|---|---|
 | GTX 1050 Ti | Pascal | **Confirmed bit-exact** | Verified via PSNR against software decode (`y:inf u:inf v:inf average:inf`), through the real daemon/Codec2 stack, not just the standalone spike. |
-| RTX 4060 | Ada Lovelace | **Not yet run here** | This project's own decode code hasn't actually been exercised on this GPU yet. Reasonable to assume it works (same mechanism as Pascal above), but per this project's own "real results, not speculation" standard, treat it as unverified until it's actually run and PSNR-checked. |
+| RTX 4060 | Ada Lovelace | **Works in apps** | 31/12/2026, Debian 13, Android 15, in redroid-forge (`hwdec` + `gl-nvidia`): H.264, HEVC and VP9 files from 360p to 1080p play with a correct picture. Checked by eye against software decode, not with PSNR. Needs the redroid-nvidia v1.2.1 graphics driver or later: with older ones no video plays. |
 
 **Why NVIDIA isn't in the encode table above**: `nvidia-vaapi-driver` is decode-only (`vainfo`
-lists zero `VAEntrypointEncSlice` entries) — a mechanism mismatch, not a maturity gap. NVIDIA is
-**not** stuck without acceleration or encode overall, though: both live in the sibling project,
-[**redroid-nvidia**](https://github.com/fogelmanjg/redroid-nvidia), via a different mechanism
-(a custom Venus-proxy pipeline + NVENC) — confirmed working on both GPUs in the table above, with
-one open, GPU-specific driver limitation on the RTX 4060 (see that repo for the detail).
+lists zero `VAEntrypointEncSlice` entries) — a mechanism mismatch, not a maturity gap. 3D and
+encode for NVIDIA are in the sibling project, [**redroid-nvidia**](https://github.com/fogelmanjg/redroid-nvidia): 3D through OpenGL (Mesa
+virgl to a renderer on the host) and encode through NVENC. Its README says which GPUs they were
+tested on.
 
 ## Contributing
 
