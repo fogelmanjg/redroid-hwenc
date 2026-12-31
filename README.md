@@ -88,8 +88,11 @@ and DEVLOG.md for what each GPU's own fix actually was.
 | Intel Haswell / HD Graphics 4400 (i965, integrated) | Gen7.5 | **Unconfirmed** | Community-contributed, ported from [artempavlov/redroid-hwenc](https://github.com/artempavlov/redroid-hwenc) — no Haswell hardware in this project's own reach to verify it on. i965 profile, cros/minigbm handle adaptation, a tested v0.2.0 binary patcher; see [intel/README.md](intel/README.md) for the actual build/verification status, which is more limited than this table's usual bar. |
 
 Vendor-agnostic hardware **decode for apps** (5.15, `hwdec.c` — H.264/HEVC/VP9, separate from the
-encode table above and from Tier 7's first NVIDIA decode path): confirmed bit-exact against software
-decode on all three GPUs above, see [tier5-vaapi-daemon/README.md](tier5-vaapi-daemon/README.md#515-vendor-agnostic-hardware-decode-hwdecc).
+encode table above and from Tier 7's first NVIDIA decode path): bit-exact against software decode.
+Measured again on 31/12/2026, comparing every frame, after a bug in the verifier was fixed (it could not
+fail): Renoir with H.264, HEVC, HEVC 10-bit and VP9; RX 480 with H.264, HEVC and HEVC 10-bit (it has no VP9
+hardware), also from inside Android 15 (H.264 and HEVC) up to 1080p. The Intel Iris Xe result is from the
+old verifier and has not been measured again. See [tier5-vaapi-daemon/README.md](tier5-vaapi-daemon/README.md#515-vendor-agnostic-hardware-decode-hwdecc).
 
 This list is 3 machines because that's what's in this project's own reach, not a completeness
 claim. If you've got other hardware and want to help fill this in, see Contributing below — a PR
@@ -103,8 +106,8 @@ A separate table — decode is a different pipeline (`tier5-vaapi-daemon`'s deco
 
 | GPU | Architecture | Status | Notes |
 |---|---|---|---|
-| GTX 1050 Ti | Pascal | **Confirmed bit-exact** | H.264 verified via PSNR against software decode (`y:inf u:inf v:inf average:inf`), through the real daemon/Codec2 stack. H.264, HEVC and VP9 files up to 720p play in an Android app with a correct picture (31/12/2026, Debian 13, Android 15, redroid-forge with `hwdec` + `gl-nvidia`). By default, apps that use Android's basic player still pick the software decoder ([#132](https://github.com/fogelmanjg/redroid-forge/issues/132)); the test changed the codec list by hand. |
-| RTX 4060 | Ada Lovelace | **Works** | H.264, HEVC and VP9 files up to 720p play in an Android app with a correct picture (31/12/2026, Debian 13, Android 15, redroid-forge with `hwdec` + `gl-nvidia`). Checked by eye against software decode, not with PSNR. By default, apps that use Android's basic player still pick the software decoder ([#132](https://github.com/fogelmanjg/redroid-forge/issues/132)); the test changed the codec list by hand. Needs the redroid-nvidia v1.2.1 graphics driver or later: with older ones no video plays. |
+| GTX 1050 Ti | Pascal | **Confirmed bit-exact** | H.264 verified via PSNR against software decode (`y:inf u:inf v:inf average:inf`), through the real daemon/Codec2 stack; HEVC and VP9 also identical frame by frame (VP9 needs redroid-nvidia v1.2.2 or later). H.264, HEVC and VP9 files up to 720p play in an Android app with a correct picture (31/12/2026, Debian 13, Android 15, redroid-forge with `hwdec` + `gl-nvidia`). By default, apps that use Android's basic player still pick the software decoder ([#132](https://github.com/fogelmanjg/redroid-forge/issues/132)); the test changed the codec list by hand. |
+| RTX 4060 | Ada Lovelace | **Confirmed bit-exact** | H.264, HEVC and VP9 files up to 720p play in an Android app with a correct picture (31/12/2026, Debian 13, Android 15, redroid-forge with `hwdec` + `gl-nvidia`). Every frame is identical to software decode, also from inside Android; for VP9 that needs redroid-nvidia v1.2.2 or later. By default, apps that use Android's basic player still pick the software decoder ([#132](https://github.com/fogelmanjg/redroid-forge/issues/132)); the test changed the codec list by hand. Needs the redroid-nvidia v1.2.1 graphics driver or later: with older ones no video plays. |
 
 **Why NVIDIA isn't in the encode table above**: `nvidia-vaapi-driver` is decode-only (`vainfo`
 lists zero `VAEntrypointEncSlice` entries) — a mechanism mismatch, not a maturity gap. 3D and

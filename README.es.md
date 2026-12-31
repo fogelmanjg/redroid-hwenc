@@ -121,8 +121,11 @@ ver los README de cada tier y el DEVLOG.md para el detalle de cuál fue el fix r
 | Intel Iris Xe (TigerLake-LP, integrada) | Gen12 | **Pipeline completo funciona** | Misma imagen de vendor sin modificar que AMD, sin rebuild. Un bug de tiling específico del vendor, arreglado en el daemon. P-frames en el backend por defecto (`legacy`) están **rotos** (5.14: ~60% de los cuadros fallan al decodificar) — usar el backend `ffmpeg` (5.16) acá para P-frames funcionando. |
 
 Decodificación por hardware vendor-agnóstica **para apps** (5.15, `hwdec.c` — H.264/HEVC/VP9,
-separado de la tabla de encode de arriba y del primer camino de decode de NVIDIA, el del Tier 7): confirmado
-bit-exacto contra decode por software en las tres GPUs de arriba, ver
+separado de la tabla de encode de arriba y del primer camino de decode de NVIDIA, el del Tier 7): bit-exacto
+contra decode por software. Medido de nuevo el 31/12/2026, comparando todos los cuadros, después de arreglar un
+error del verificador (no podía fallar): Renoir con H.264, HEVC, HEVC de 10 bits y VP9; RX 480 con H.264, HEVC y
+HEVC de 10 bits (no tiene hardware de VP9), también desde adentro de Android 15 (H.264 y HEVC) hasta 1080p. El
+resultado de la Intel Iris Xe es del verificador viejo y no se volvió a medir. Ver
 [tier5-vaapi-daemon/README.md](tier5-vaapi-daemon/README.md#515-vendor-agnostic-hardware-decode-hwdecc).
 
 Esta lista tiene 3 máquinas porque eso es lo que este proyecto tiene a mano, no un reclamo de
@@ -138,8 +141,8 @@ de 5.15, justo arriba.
 
 | GPU | Arquitectura | Estado | Notas |
 |---|---|---|---|
-| GTX 1050 Ti | Pascal | **Confirmado bit-exacto** | H.264 verificado vía PSNR contra decode por software (`y:inf u:inf v:inf average:inf`), a través del daemon/stack Codec2 real. Archivos H.264, HEVC y VP9 de hasta 720p se reproducen en una app de Android con la imagen correcta (31/12/2026, Debian 13, Android 15, redroid-forge con `hwdec` + `gl-nvidia`). Por defecto, las apps que usan el reproductor básico de Android siguen eligiendo el decoder por software ([#132](https://github.com/fogelmanjg/redroid-forge/issues/132)); la prueba cambió la lista de codecs a mano. |
-| RTX 4060 | Ada Lovelace | **Funciona** | Archivos H.264, HEVC y VP9 de hasta 720p se reproducen en una app de Android con la imagen correcta (31/12/2026, Debian 13, Android 15, redroid-forge con `hwdec` + `gl-nvidia`). Comparado a ojo contra decode por software, no con PSNR. Por defecto, las apps que usan el reproductor básico de Android siguen eligiendo el decoder por software ([#132](https://github.com/fogelmanjg/redroid-forge/issues/132)); la prueba cambió la lista de codecs a mano. Necesita el driver gráfico de redroid-nvidia v1.2.1 o posterior: con los anteriores no se reproduce ningún video. |
+| GTX 1050 Ti | Pascal | **Confirmado bit-exacto** | H.264 verificado vía PSNR contra decode por software (`y:inf u:inf v:inf average:inf`), a través del daemon/stack Codec2 real; HEVC y VP9 también idénticos cuadro por cuadro (VP9 necesita redroid-nvidia v1.2.2 o posterior). Archivos H.264, HEVC y VP9 de hasta 720p se reproducen en una app de Android con la imagen correcta (31/12/2026, Debian 13, Android 15, redroid-forge con `hwdec` + `gl-nvidia`). Por defecto, las apps que usan el reproductor básico de Android siguen eligiendo el decoder por software ([#132](https://github.com/fogelmanjg/redroid-forge/issues/132)); la prueba cambió la lista de codecs a mano. |
+| RTX 4060 | Ada Lovelace | **Confirmado bit-exacto** | Archivos H.264, HEVC y VP9 de hasta 720p se reproducen en una app de Android con la imagen correcta (31/12/2026, Debian 13, Android 15, redroid-forge con `hwdec` + `gl-nvidia`). Todos los cuadros son idénticos al decode por software, también desde adentro de Android; en VP9 eso necesita redroid-nvidia v1.2.2 o posterior. Por defecto, las apps que usan el reproductor básico de Android siguen eligiendo el decoder por software ([#132](https://github.com/fogelmanjg/redroid-forge/issues/132)); la prueba cambió la lista de codecs a mano. Necesita el driver gráfico de redroid-nvidia v1.2.1 o posterior: con los anteriores no se reproduce ningún video. |
 
 **Por qué NVIDIA no está en la tabla de encode de arriba**: `nvidia-vaapi-driver` es solo-decode
 (`vainfo` lista cero entries `VAEntrypointEncSlice`) — un desajuste de mecanismo, no una brecha de
