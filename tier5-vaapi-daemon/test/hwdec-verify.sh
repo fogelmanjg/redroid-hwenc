@@ -24,7 +24,10 @@ for f in "$@"; do
     skip=$((skip+1)); continue
   fi
   S=$(grep -vc '^#' /tmp/_sw.md5); H=$(grep -vc '^#' /tmp/_hw.md5)
-  D=$(paste -d' ' /tmp/_sw.md5 /tmp/_hw.md5 | grep -v '^#' | awk '{split($1,a,","); split($2,b,","); if (a[6]!=b[6]) n++} END{print n+0}')
+  # Only the checksum, which is the last comma-separated field: the spacing before it changes between ffmpeg versions.
+  grep -v '^#' /tmp/_sw.md5 | sed 's/.*,[[:space:]]*//' > /tmp/_sw.sum
+  grep -v '^#' /tmp/_hw.md5 | sed 's/.*,[[:space:]]*//' > /tmp/_hw.sum
+  D=$(paste -d' ' /tmp/_sw.sum /tmp/_hw.sum | awk 'length($1) != 32 || $1 != $2 {n++} END {print n+0}')
   if [ "$S" -gt 0 ] && [ "$S" = "$H" ] && [ "$D" = 0 ]; then
     echo "OK            $name: $H identical frames (output order included) | $(grep RESULT /tmp/_hw.out | sed "s/.*cpu=/cpu=/") (includes MD5 hash and download to RAM)"
     ok=$((ok+1))
@@ -33,6 +36,6 @@ for f in "$@"; do
     fail=$((fail+1))
   fi
 done
-rm -f /tmp/_sw.md5 /tmp/_hw.md5 /tmp/_hw.out
+rm -f /tmp/_sw.md5 /tmp/_hw.md5 /tmp/_sw.sum /tmp/_hw.sum /tmp/_hw.out
 echo "== ok=$ok fail=$fail no-hardware=$skip"
 [ "$fail" = 0 ]
